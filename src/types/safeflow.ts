@@ -48,4 +48,5 @@ export interface SessionData {
   handoffFields: Record<string, string>;
   checklist: ChecklistItem[];
   protocolCode: string;
+  redactedImageDataUrl?: string | null;
 }

@@ -27,6 +27,9 @@ export function formatHandoffSummaryText(session: SessionData): string {
   }
 
   lines.push(`Segurança: 100% Local (${totalMasked} item(ns) protegido(s))`);
+  if (session.redactedImageDataUrl) {
+    lines.push('Anexo visual: Print blindado incluído no PDF');
+  }
   lines.push('');
 
   for (const field of template.fields) {
@@ -214,6 +217,51 @@ export function downloadReceiptPdf(session: SessionData): void {
       ensureSpace(5);
       doc.text(line, margin + 3, cursorY);
       cursorY += 4.2;
+    }
+    cursorY += 6;
+  }
+
+  // Redacted Image Attachment
+  if (session.redactedImageDataUrl) {
+    try {
+      const imgProps = doc.getImageProperties(session.redactedImageDataUrl);
+      const maxImgWidth = contentWidth;
+      const maxImgHeight = pageHeight - 44;
+
+      let imgWidth = maxImgWidth;
+      let imgHeight = (imgProps.height * imgWidth) / imgProps.width;
+
+      if (imgHeight > maxImgHeight) {
+        imgHeight = maxImgHeight;
+        imgWidth = (imgProps.width * imgHeight) / imgProps.height;
+      }
+
+      ensureSpace(imgHeight + 18);
+
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(11);
+      doc.setTextColor(...PDF_COLORS.PRIMARY);
+      doc.text('Anexo Visual (Print Blindado)', margin, cursorY);
+      cursorY += 3;
+
+      doc.setDrawColor(...PDF_COLORS.ACCENT);
+      doc.line(margin, cursorY, margin + 52, cursorY);
+      cursorY += 6;
+
+      const offsetX = margin + (contentWidth - imgWidth) / 2;
+      doc.setDrawColor(...PDF_COLORS.BORDER);
+      doc.rect(offsetX - 0.5, cursorY - 0.5, imgWidth + 1, imgHeight + 1);
+      doc.addImage(
+        session.redactedImageDataUrl,
+        'PNG',
+        offsetX,
+        cursorY,
+        imgWidth,
+        imgHeight
+      );
+      cursorY += imgHeight + 6;
+    } catch {
+      // Se a imagem estiver corrompida ou em formato inválido, segue gerando o PDF normalmente
     }
   }
 

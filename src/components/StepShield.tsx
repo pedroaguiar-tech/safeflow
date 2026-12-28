@@ -305,7 +305,9 @@ export function StepShield({ session, onUpdateSession, onNext }: StepShieldProps
       </div>
 
       {/* Image redaction section (Phase 2) */}
-      <ImageRedactor />
+      <ImageRedactor
+  onImageChange={(dataUrl) => onUpdateSession({ redactedImageDataUrl: dataUrl })}
+/>
     </section>
   );
 }

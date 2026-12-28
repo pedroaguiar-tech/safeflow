@@ -21,7 +21,11 @@ interface RedactionBox {
   mode: RedactionMode;
 }
 
-export function ImageRedactor() {
+interface ImageRedactorProps {
+  onImageChange?: (dataUrl: string | null) => void;
+}
+
+export function ImageRedactor({ onImageChange }: ImageRedactorProps) {
   const [imageSrc, setImageSrc] = useState<string | null>(null);
   const [boxes, setBoxes] = useState<RedactionBox[]>([]);
   const [mode, setMode] = useState<RedactionMode>('pixelate');
@@ -33,6 +37,11 @@ export function ImageRedactor() {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const imageRef = useRef<HTMLImageElement | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const onImageChangeRef = useRef(onImageChange);
+
+  useEffect(() => {
+    onImageChangeRef.current = onImageChange;
+  }, [onImageChange]);
 
   const loadImageFile = (file: File) => {
     if (!file.type.startsWith('image/')) return;
@@ -107,9 +116,12 @@ export function ImageRedactor() {
     ctx.restore();
   };
 
-  // Redesenha imagem + marcações sempre que mudar algo
+  // Redesenha imagem + marcações sempre que mudar algo e envia versão final para o PDF
   useEffect(() => {
-    if (!imageSrc) return;
+    if (!imageSrc) {
+      onImageChangeRef.current?.(null);
+      return;
+    }
     const canvas = canvasRef.current;
     if (!canvas) return;
     const ctx = canvas.getContext('2d');
@@ -133,6 +145,8 @@ export function ImageRedactor() {
         ctx.setLineDash([6, 4]);
         ctx.strokeRect(currentBox.x, currentBox.y, currentBox.w, currentBox.h);
         ctx.restore();
+      } else {
+        onImageChangeRef.current?.(canvas.toDataURL('image/png'));
       }
     };
 
@@ -325,6 +339,7 @@ export function ImageRedactor() {
                   setImageSrc(null);
                   setBoxes([]);
                   setCurrentBox(null);
+                  onImageChangeRef.current?.(null);
                 }}
                 className="inline-flex items-center gap-1 rounded-lg border border-red-200 bg-white px-2.5 py-1.5 text-xs font-medium text-red-600 transition hover:bg-red-50"
               >
@@ -348,7 +363,7 @@ export function ImageRedactor() {
 
           <div className="flex flex-wrap items-center justify-between gap-3">
             <span className="text-xs text-slate-500">
-              {boxes.length} área(s) blindada(s) neste print
+              {boxes.length} área(s) blindada(s) neste print • incluído no PDF
             </span>
 
             <div className="flex flex-wrap gap-2">
